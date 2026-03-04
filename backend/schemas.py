@@ -1,34 +1,41 @@
-from pydantic import BaseModel, Field, ConfigDict, validator
+from pydantic import BaseModel, ConfigDict
+from typing import Optional
 from datetime import datetime
-from typing import Optional, List
+
+# Health Check Schema
+class HealthResponse(BaseModel):
+    status: str
+    database: str
+    environment: str
+    version: str
 
 # Category Schemas
 class CategoryBase(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100)
+    name: str
     description: Optional[str] = None
-    color: str = Field(default="#6366f1", pattern="^#[0-9a-fA-F]{6}$")
+    color: Optional[str] = "#6366f1"
 
 class CategoryCreate(CategoryBase):
     pass
 
 class CategoryUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    name: Optional[str] = None
     description: Optional[str] = None
-    color: Optional[str] = Field(None, pattern="^#[0-9a-fA-F]{6}$")
+    color: Optional[str] = None
 
 class Category(CategoryBase):
     id: int
     created_at: datetime
     updated_at: Optional[datetime] = None
-    
+
     model_config = ConfigDict(from_attributes=True)
 
 # Task Schemas
 class TaskBase(BaseModel):
-    title: str = Field(..., min_length=1, max_length=200)
+    title: str
     description: Optional[str] = None
     completed: bool = False
-    priority: int = Field(1, ge=1, le=3)
+    priority: int = 1
     due_date: Optional[datetime] = None
     category_id: Optional[int] = None
 
@@ -36,10 +43,10 @@ class TaskCreate(TaskBase):
     pass
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = Field(None, min_length=1, max_length=200)
+    title: Optional[str] = None
     description: Optional[str] = None
     completed: Optional[bool] = None
-    priority: Optional[int] = Field(None, ge=1, le=3)
+    priority: Optional[int] = None
     due_date: Optional[datetime] = None
     category_id: Optional[int] = None
 
@@ -47,25 +54,10 @@ class Task(TaskBase):
     id: int
     created_at: datetime
     updated_at: Optional[datetime] = None
-    category: Optional[Category] = None
-    
+
     model_config = ConfigDict(from_attributes=True)
 
-# Response Schemas
 class TaskWithCategory(Task):
-    category_name: Optional[str] = None
-    
-    @validator('category_name', always=True)
-    def set_category_name(cls, v, values):
-        if 'category' in values and values['category']:
-            return values['category'].name
-        return None
+    category: Optional[Category] = None
 
-class CategoryWithTasks(Category):
-    tasks: List[Task] = []
-
-class HealthResponse(BaseModel):
-    status: str
-    database: str
-    environment: str
-    version: str = "1.0.0"
+    model_config = ConfigDict(from_attributes=True)
